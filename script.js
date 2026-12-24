@@ -54,6 +54,44 @@ switchAuth.addEventListener("click", () => {
   showMessage("");
 });
 
+// User login
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = document
+    .getElementById("loginEmail")
+    .value.trim();
+
+  const password = document
+    .getElementById("loginPassword")
+    .value;
+
+  const button = loginForm.querySelector('button[type="submit"]');
+
+  button.disabled = true;
+  button.textContent = "Logging in...";
+
+  try {
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) throw error;
+
+    showMessage("Login successful!");
+
+  } catch (error) {
+    showMessage(error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Login";
+  }
+});
+
+
 // User registration
 signupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
