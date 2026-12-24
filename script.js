@@ -1,40 +1,181 @@
-// Mobile navigation
-const menuBtn = document.getElementById("menuBtn");
-const navLinks = document.getElementById("navLinks");
+// =====================================
+// PORTFOLIOHUB - SUPABASE CONNECTION
+// =====================================
 
-menuBtn.addEventListener("click", () => {
-  navLinks.classList.toggle("active");
+const SUPABASE_URL =
+  "https://xmjmamnovquekayiluaw.supabase.co";
 
-  menuBtn.textContent =
-    navLinks.classList.contains("active") ? "✕" : "☰";
+// Replace this with your Supabase Publishable key.
+const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// HTML elements
+const signupForm = document.getElementById("signupForm");
+const loginForm = document.getElementById("loginForm");
+const authTitle = document.getElementById("authTitle");
+const authDescription = document.getElementById("authDescription");
+const authMessage = document.getElementById("authMessage");
+const switchAuth = document.getElementById("switchAuth");
+const switchQuestion = document.getElementById("switchQuestion");
+const authSection = document.getElementById("auth");
+const dashboard = document.getElementById("dashboard");
+const welcomeUser = document.getElementById("welcomeUser");
+
+// Show messages
+function showMessage(message) {
+  authMessage.textContent = message;
+}
+
+// Switch between signup and login
+switchAuth.addEventListener("click", () => {
+  const showingSignup = !signupForm.hidden;
+
+  signupForm.hidden = showingSignup;
+  loginForm.hidden = !showingSignup;
+
+  authTitle.textContent = showingSignup
+    ? "Welcome Back"
+    : "Create Your Account";
+
+  authDescription.textContent = showingSignup
+    ? "Login to manage your portfolio."
+    : "Join PortfolioHub and build your identity.";
+
+  switchQuestion.textContent = showingSignup
+    ? "Don't have an account?"
+    : "Already have an account?";
+
+  switchAuth.textContent = showingSignup ? "Sign Up" : "Login";
+
+  showMessage("");
 });
 
-// Close menu after clicking a navigation link
-document.querySelectorAll("#navLinks a").forEach(link => {
-  link.addEventListener("click", () => {
-    navLinks.classList.remove("active");
-    menuBtn.textContent = "☰";
-  });
-});
-
-// Contact form demo
-const contactForm = document.getElementById("contactForm");
-const formStatus = document.getElementById("formStatus");
-
-contactForm.addEventListener("submit", function(event) {
+// User registration
+signupForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const name = document.getElementById("name").value.trim();
-  const email = document.getElementById("email").value.trim();
-  const message = document.getElementById("message").value.trim();
+  const fullName =
+    document.getElementById("fullName").value.trim();
 
-  if (!name || !email || !message) {
-    formStatus.textContent = "Please fill in all fields.";
-    return;
+  const email =
+    document.getElementById("signupEmail").value.trim();
+
+  const password =
+    document.getElementById("signupPassword").value;
+
+  const button = signupForm.querySelector("button");
+  button.disabled = true;
+  button.textContent = "Creating account...";
+
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName
+        }
+      }
+    });
+
+    if (error) throw error;
+
+    if (data.session) {
+      showMessage("Account created successfully!");
+    } else {
+      showMessage(
+        "Registration successful! Please check your email to confirm your account."
+      );
+    }
+
+    signupForm.reset();
+
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Sign Up";
   }
-
-  formStatus.textContent =
-    "Thank you, " + name + "! Your demo message was validated successfully.";
-
-  contactForm.reset();
 });
+
+// User login
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email =
+    document.getElementById("loginEmail").value.trim();
+
+  const password =
+    document.getElementById("loginPassword").value;
+
+  const button = loginForm.querySelector("button");
+  button.disabled = true;
+  button.textContent = "Logging in...";
+
+  try {
+    const { error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) throw error;
+
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Login";
+  }
+});
+
+// Update the screen based on login status
+async function updateApp(session) {
+  if (session) {
+    const user = session.user;
+
+    const { data: profile } = await supabaseClient
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const name =
+      profile?.full_name ||
+      user.user_metadata?.full_name ||
+      user.email;
+
+    welcomeUser.textContent = "Hello, " + name + "!";
+
+    authSection.hidden = true;
+    dashboard.hidden = false;
+  } else {
+    authSection.hidden = false;
+    dashboard.hidden = true;
+  }
+}
+
+// Watch login and logout events
+supabaseClient.auth.onAuthStateChange(
+  (event, session) => {
+    if (event === "INITIAL_SESSION" ||
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT") {
+      updateApp(session);
+    }
+  }
+);
+
+// Logout
+document.getElementById("logoutBtn")
+  .addEventListener("click", async () => {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+      alert(error.message);
+    }
+  });
