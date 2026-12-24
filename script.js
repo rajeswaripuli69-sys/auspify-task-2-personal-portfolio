@@ -166,6 +166,8 @@ supabaseClient.auth.onAuthStateChange(
         event === "SIGNED_IN" ||
         event === "SIGNED_OUT") {
       updateApp(session);
+      currentPortfolioUser = session.user;
+await loadMyPortfolios();
     }
   }
 );
