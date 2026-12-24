@@ -170,6 +170,102 @@ supabaseClient.auth.onAuthStateChange(
   }
 );
 
+const portfolioForm = document.getElementById("portfolioForm");
+const portfolioMessage = document.getElementById("portfolioMessage");
+const portfolioList = document.getElementById("portfolioList");
+
+let currentPortfolioUser = null;
+
+async function loadMyPortfolios() {
+  if (!currentPortfolioUser || !portfolioList) return;
+
+  const { data, error } = await supabaseClient
+    .from("portfolios")
+    .select("*")
+    .eq("user_id", currentPortfolioUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    portfolioList.textContent = error.message;
+    return;
+  }
+
+  portfolioList.innerHTML = "";
+
+  if (!data.length) {
+    portfolioList.textContent = "You haven't created a portfolio yet.";
+    return;
+  }
+
+  data.forEach((portfolio) => {
+    const item = document.createElement("div");
+    item.className = "portfolio-item";
+
+    const heading = document.createElement("h3");
+    heading.textContent = portfolio.title;
+
+    const slug = document.createElement("p");
+    slug.textContent = "Username: " + portfolio.slug;
+
+    const status = document.createElement("p");
+    status.textContent = portfolio.is_published
+      ? "Published"
+      : "Draft";
+
+    item.append(heading, slug, status);
+    portfolioList.appendChild(item);
+  });
+}
+
+if (portfolioForm) {
+  portfolioForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!currentPortfolioUser) {
+      portfolioMessage.textContent = "Please log in first.";
+      return;
+    }
+
+    const title = document.getElementById("portfolioTitle").value.trim();
+    const slug = document.getElementById("portfolioSlug").value
+      .trim()
+      .toLowerCase();
+    const bio = document.getElementById("portfolioBio").value.trim();
+
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      portfolioMessage.textContent =
+        "Use only lowercase letters, numbers and hyphens.";
+      return;
+    }
+
+    portfolioMessage.textContent = "Saving your portfolio...";
+
+    const { error } = await supabaseClient
+      .from("portfolios")
+      .insert({
+        user_id: currentPortfolioUser.id,
+        title,
+        slug,
+        bio,
+        content: {},
+        is_published: false
+      });
+
+    if (error) {
+      portfolioMessage.textContent =
+        error.code === "23505"
+          ? "This username is already taken. Try another."
+          : error.message;
+      return;
+    }
+
+    portfolioMessage.textContent = "Portfolio saved successfully!";
+    portfolioForm.reset();
+    await loadMyPortfolios();
+  });
+}
+
+
 // Logout
 document.getElementById("logoutBtn")
   .addEventListener("click", async () => {
