@@ -133,51 +133,16 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-// Update the screen based on login status
-async function updateApp(session) {
-  if (session) {
-    const user = session.user;
 
-    const { data: profile } = await supabaseClient
-      .from("profiles")
-      .select("full_name")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const name =
-      profile?.full_name ||
-      user.user_metadata?.full_name ||
-      user.email;
-
-    welcomeUser.textContent = "Hello, " + name + "!";
-
-    authSection.hidden = true;
-    dashboard.hidden = false;
-  } else {
-    authSection.hidden = false;
-    dashboard.hidden = true;
-  }
-}
-
-// Watch login and logout events
-supabaseClient.auth.onAuthStateChange(
-  (event, session) => {
-    if (event === "INITIAL_SESSION" ||
-        event === "SIGNED_IN" ||
-        event === "SIGNED_OUT") {
-      updateApp(session);
-      currentPortfolioUser = session.user;
-await loadMyPortfolios();
-    }
-  }
-);
-
+// Portfolio elements and current user
 const portfolioForm = document.getElementById("portfolioForm");
 const portfolioMessage = document.getElementById("portfolioMessage");
 const portfolioList = document.getElementById("portfolioList");
 
 let currentPortfolioUser = null;
 
+
+// Load user's portfolios
 async function loadMyPortfolios() {
   if (!currentPortfolioUser || !portfolioList) return;
 
@@ -194,8 +159,9 @@ async function loadMyPortfolios() {
 
   portfolioList.innerHTML = "";
 
-  if (!data.length) {
-    portfolioList.textContent = "You haven't created a portfolio yet.";
+  if (!data || data.length === 0) {
+    portfolioList.textContent =
+      "You haven't created a portfolio yet.";
     return;
   }
 
@@ -219,6 +185,63 @@ async function loadMyPortfolios() {
   });
 }
 
+
+// Update screen based on login status
+async function updateApp(session) {
+  if (session) {
+    const user = session.user;
+
+    const { data: profile, error } = await supabaseClient
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Profile loading error:", error.message);
+    }
+
+    const name =
+      profile?.full_name ||
+      user.user_metadata?.full_name ||
+      user.email;
+
+    welcomeUser.textContent = "Hello, " + name + "!";
+
+    authSection.hidden = true;
+    dashboard.hidden = false;
+
+  } else {
+    currentPortfolioUser = null;
+
+    authSection.hidden = false;
+    dashboard.hidden = true;
+
+    if (portfolioList) {
+      portfolioList.innerHTML = "";
+    }
+  }
+}
+
+
+// Watch login and logout events
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (
+    event === "INITIAL_SESSION" ||
+    event === "SIGNED_IN" ||
+    event === "SIGNED_OUT"
+  ) {
+    currentPortfolioUser = session?.user || null;
+
+    setTimeout(() => {
+      updateApp(session);
+      loadMyPortfolios();
+    }, 0);
+  }
+});
+
+
+// Create and save portfolio
 if (portfolioForm) {
   portfolioForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -228,52 +251,80 @@ if (portfolioForm) {
       return;
     }
 
-    const title = document.getElementById("portfolioTitle").value.trim();
-    const slug = document.getElementById("portfolioSlug").value
-      .trim()
-      .toLowerCase();
-    const bio = document.getElementById("portfolioBio").value.trim();
+    const title =
+      document.getElementById("portfolioTitle").value.trim();
+
+    const slug =
+      document.getElementById("portfolioSlug").value
+        .trim()
+        .toLowerCase();
+
+    const bio =
+      document.getElementById("portfolioBio").value.trim();
+
+    if (!title || !slug || !bio) {
+      portfolioMessage.textContent =
+        "Please complete all fields.";
+      return;
+    }
 
     if (!/^[a-z0-9-]+$/.test(slug)) {
       portfolioMessage.textContent =
-        "Use only lowercase letters, numbers and hyphens.";
+        "Use lowercase letters, numbers and hyphens only.";
       return;
     }
+
+    const saveButton = portfolioForm.querySelector(
+      'button[type="submit"]'
+    );
+
+    if (saveButton) saveButton.disabled = true;
 
     portfolioMessage.textContent = "Saving your portfolio...";
 
-    const { error } = await supabaseClient
-      .from("portfolios")
-      .insert({
-        user_id: currentPortfolioUser.id,
-        title,
-        slug,
-        bio,
-        content: {},
-        is_published: false
-      });
+    try {
+      const { error } = await supabaseClient
+        .from("portfolios")
+        .insert({
+          user_id: currentPortfolioUser.id,
+          title,
+          slug,
+          bio,
+          content: {},
+          is_published: false
+        });
 
-    if (error) {
+      if (error) throw error;
+
+      portfolioMessage.textContent =
+        "Portfolio saved successfully!";
+
+      portfolioForm.reset();
+      await loadMyPortfolios();
+
+    } catch (error) {
       portfolioMessage.textContent =
         error.code === "23505"
-          ? "This username is already taken. Try another."
+          ? "Username already taken. Please choose another."
           : error.message;
-      return;
-    }
 
-    portfolioMessage.textContent = "Portfolio saved successfully!";
-    portfolioForm.reset();
-    await loadMyPortfolios();
+    } finally {
+      if (saveButton) saveButton.disabled = false;
+    }
   });
 }
 
 
 // Logout
-document.getElementById("logoutBtn")
-  .addEventListener("click", async () => {
+const logoutButton = document.getElementById("logoutBtn");
+
+if (logoutButton) {
+  logoutButton.addEventListener("click", async () => {
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
       alert(error.message);
     }
   });
+}
+
