@@ -81,6 +81,46 @@
   <section class="dashboard" id="dashboard" hidden>
     <h2>Welcome to Your Dashboard!</h2>
     <p id="welcomeUser"></p>
+    
+<div class="portfolio-builder">
+  <h2>Create Your Portfolio</h2>
+  <p>Build your professional identity online.</p>
+
+  <form id="portfolioForm">
+    <label>Portfolio Title</label>
+    <input
+      id="portfolioTitle"
+      type="text"
+      placeholder="My Professional Portfolio"
+      required
+    >
+
+    <label>Choose Your Unique Username</label>
+    <input
+      id="portfolioSlug"
+      type="text"
+      placeholder="rajeswari"
+      pattern="[a-z0-9-]+"
+      required
+    >
+
+    <label>About You</label>
+    <textarea
+      id="portfolioBio"
+      placeholder="Write a short introduction..."
+      required
+    ></textarea>
+
+    <button type="submit">Save Portfolio</button>
+    <p id="portfolioMessage"></p>
+  </form>
+</div>
+
+<div class="my-portfolios">
+  <h2>My Portfolios</h2>
+  <div id="portfolioList"></div>
+</div>
+
     <button id="logoutBtn" class="primary-btn">Logout</button>
   </section>
 </main>
