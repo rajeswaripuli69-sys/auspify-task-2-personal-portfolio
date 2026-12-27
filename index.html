@@ -86,35 +86,64 @@
   <h2>Create Your Portfolio</h2>
   <p>Build your professional identity online.</p>
 
-  <form id="portfolioForm">
-    <label>Portfolio Title</label>
-    <input
-      id="portfolioTitle"
-      type="text"
-      placeholder="My Professional Portfolio"
-      required
-    >
+<form id="portfolioForm">
 
-    <label>Choose Your Unique Username</label>
-    <input
-      id="portfolioSlug"
-      type="text"
-      placeholder="rajeswari"
-      pattern="[a-z0-9-]+"
-      required
-    >
+  <input type="hidden" id="portfolioId">
 
-    <label>About You</label>
-    <textarea
-      id="portfolioBio"
-      placeholder="Write a short introduction..."
-      required
-    ></textarea>
+  <label>Portfolio Title</label>
+  <input
+    id="portfolioTitle"
+    type="text"
+    placeholder="My Professional Portfolio"
+    required
+  >
 
-    <button type="submit">Save Portfolio</button>
-    <p id="portfolioMessage"></p>
-  </form>
-</div>
+  <label>Unique Username</label>
+  <input
+    id="portfolioSlug"
+    type="text"
+    placeholder="rajeswari-puli"
+    pattern="[a-z0-9-]+"
+    required
+  >
+
+  <label>About Me</label>
+  <textarea
+    id="portfolioBio"
+    placeholder="Write about yourself..."
+    required
+  ></textarea>
+
+  <label>Technical Skills</label>
+  <textarea
+    id="portfolioSkills"
+    placeholder="HTML, CSS, JavaScript, Python, AI/ML..."
+  ></textarea>
+
+  <label>My Projects</label>
+  <textarea
+    id="portfolioProjects"
+    placeholder="Project name - Description - Project link"
+  ></textarea>
+
+  <label>Certificates & Achievements</label>
+  <textarea
+    id="portfolioCertificates"
+    placeholder="Certificate name - Issuing organization - Year"
+  ></textarea>
+
+  <button type="submit" id="savePortfolioBtn">
+    Save Portfolio
+  </button>
+
+  <button type="button" id="cancelEditBtn" hidden>
+    Cancel Editing
+  </button>
+
+  <p id="portfolioMessage"></p>
+
+</form>
+
 
 <div class="my-portfolios">
   <h2>My Portfolios</h2>
