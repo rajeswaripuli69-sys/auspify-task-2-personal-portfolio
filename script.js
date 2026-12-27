@@ -140,36 +140,6 @@ signupForm.addEventListener("submit", async (event) => {
   }
 });
 
-// User login
-loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  const email =
-    document.getElementById("loginEmail").value.trim();
-
-  const password =
-    document.getElementById("loginPassword").value;
-
-  const button = loginForm.querySelector("button");
-  button.disabled = true;
-  button.textContent = "Logging in...";
-
-  try {
-    const { error } =
-      await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
-
-    if (error) throw error;
-
-  } catch (error) {
-    showMessage(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Login";
-  }
-});
 
 
 // Portfolio elements and current user
@@ -178,6 +148,7 @@ const portfolioMessage = document.getElementById("portfolioMessage");
 const portfolioList = document.getElementById("portfolioList");
 
 let currentPortfolioUser = null;
+
 
 
 
@@ -198,8 +169,7 @@ async function loadMyPortfolios() {
   portfolioList.innerHTML = "";
 
   if (!data || data.length === 0) {
-    portfolioList.textContent =
-      "You haven't created a portfolio yet.";
+    portfolioList.textContent = "You haven't created a portfolio yet.";
     return;
   }
 
@@ -215,9 +185,10 @@ async function loadMyPortfolios() {
 
     const status = document.createElement("p");
     status.textContent = portfolio.is_published
-      ? "Published"
-      : "Draft";
+      ? "Status: Published"
+      : "Status: Draft";
 
+    // EDIT BUTTON
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.textContent = "Edit Portfolio";
@@ -225,40 +196,84 @@ async function loadMyPortfolios() {
     editButton.addEventListener("click", () => {
       const content = portfolio.content || {};
 
-      document.getElementById("portfolioId").value =
-        portfolio.id;
+      document.getElementById("portfolioId").value = portfolio.id;
+      document.getElementById("portfolioTitle").value = portfolio.title || "";
+      document.getElementById("portfolioSlug").value = portfolio.slug || "";
+      document.getElementById("portfolioBio").value = portfolio.bio || "";
+      document.getElementById("portfolioSkills").value = content.skills || "";
+      document.getElementById("portfolioProjects").value = content.projects || "";
+      document.getElementById("portfolioCertificates").value = content.certificates || "";
 
-      document.getElementById("portfolioTitle").value =
-        portfolio.title || "";
-
-      document.getElementById("portfolioSlug").value =
-        portfolio.slug || "";
-
-      document.getElementById("portfolioBio").value =
-        portfolio.bio || "";
-
-      document.getElementById("portfolioSkills").value =
-        content.skills || "";
-
-      document.getElementById("portfolioProjects").value =
-        content.projects || "";
-
-      document.getElementById("portfolioCertificates").value =
-        content.certificates || "";
-
-      document.getElementById("savePortfolioBtn").textContent =
-        "Update Portfolio";
-
+      document.getElementById("savePortfolioBtn").textContent = "Update Portfolio";
       document.getElementById("cancelEditBtn").hidden = false;
 
       document.getElementById("portfolioForm")
         .scrollIntoView({ behavior: "smooth" });
     });
 
-    item.append(heading, username, status, editButton);
+    // PUBLISH / UNPUBLISH BUTTON
+    const publishButton = document.createElement("button");
+    publishButton.type = "button";
+    publishButton.textContent = portfolio.is_published
+      ? "Unpublish Portfolio"
+      : "Publish Portfolio";
+
+    publishButton.addEventListener("click", async () => {
+      const newStatus = !portfolio.is_published;
+
+      publishButton.disabled = true;
+      publishButton.textContent = "Updating...";
+
+      const { error } = await supabaseClient
+        .from("portfolios")
+        .update({
+          is_published: newStatus,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", portfolio.id)
+        .eq("user_id", currentPortfolioUser.id);
+
+      if (error) {
+        alert(error.message);
+        publishButton.disabled = false;
+        publishButton.textContent = portfolio.is_published
+          ? "Unpublish Portfolio"
+          : "Publish Portfolio";
+        return;
+      }
+
+      if (newStatus) {
+        const publicUrl = new URL("portfolio.html", window.location.href);
+        publicUrl.searchParams.set("username", portfolio.slug);
+
+        alert("Published successfully!\n\nYour link:\n" + publicUrl.href);
+      } else {
+        alert("Portfolio unpublished successfully!");
+      }
+
+      await loadMyPortfolios();
+    });
+
+    item.append(heading, username, status, editButton, publishButton);
+
+    // PUBLIC LINK
+    if (portfolio.is_published) {
+      const publicUrl = new URL("portfolio.html", window.location.href);
+      publicUrl.searchParams.set("username", portfolio.slug);
+
+      const link = document.createElement("a");
+      link.href = publicUrl.href;
+      link.textContent = "View Public Portfolio";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+
+      item.appendChild(link);
+    }
+
     portfolioList.appendChild(item);
   });
 }
+
 
 
 
