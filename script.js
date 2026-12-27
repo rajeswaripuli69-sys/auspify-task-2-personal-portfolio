@@ -180,7 +180,7 @@ const portfolioList = document.getElementById("portfolioList");
 let currentPortfolioUser = null;
 
 
-// Load user's portfolios
+
 async function loadMyPortfolios() {
   if (!currentPortfolioUser || !portfolioList) return;
 
@@ -210,18 +210,57 @@ async function loadMyPortfolios() {
     const heading = document.createElement("h3");
     heading.textContent = portfolio.title;
 
-    const slug = document.createElement("p");
-    slug.textContent = "Username: " + portfolio.slug;
+    const username = document.createElement("p");
+    username.textContent = "Username: " + portfolio.slug;
 
     const status = document.createElement("p");
     status.textContent = portfolio.is_published
       ? "Published"
       : "Draft";
 
-    item.append(heading, slug, status);
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Edit Portfolio";
+
+    editButton.addEventListener("click", () => {
+      const content = portfolio.content || {};
+
+      document.getElementById("portfolioId").value =
+        portfolio.id;
+
+      document.getElementById("portfolioTitle").value =
+        portfolio.title || "";
+
+      document.getElementById("portfolioSlug").value =
+        portfolio.slug || "";
+
+      document.getElementById("portfolioBio").value =
+        portfolio.bio || "";
+
+      document.getElementById("portfolioSkills").value =
+        content.skills || "";
+
+      document.getElementById("portfolioProjects").value =
+        content.projects || "";
+
+      document.getElementById("portfolioCertificates").value =
+        content.certificates || "";
+
+      document.getElementById("savePortfolioBtn").textContent =
+        "Update Portfolio";
+
+      document.getElementById("cancelEditBtn").hidden = false;
+
+      document.getElementById("portfolioForm")
+        .scrollIntoView({ behavior: "smooth" });
+    });
+
+    item.append(heading, username, status, editButton);
     portfolioList.appendChild(item);
   });
 }
+
+
 
 
 // Update screen based on login status
